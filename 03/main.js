@@ -17,48 +17,35 @@ for(let i = 0; i < matrix.length; i++){
 }
 
 coords = coords.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-
-const find_dest = (coord1, coord2) => {
-  return Math.abs(coord2[0] - coord1[0]) + Math.abs(coord2[1] - coord1[1]);
+const coords_set = new Set(coords.map(([x, y]) => `${x},${y}`))
+const find_vector = (coord1, coord2) => {
+  return [coord2[0] - coord1[0], coord2[1] - coord1[1]];
 }
 
-const find_new_coords = (coord, dest) => {
-  const dir = [[0, 0], [1, 0], [0, 1], [1, 1]]
-  const new_coords = dir.map((d) => [
-    coord[0] + d[0] * dest,
-    coord[1] + d[1] * dest,
-  ]);
-  return {coord, new_coords}
+const find_new_coords = (coord1, coord2) => {
+  const [dr, dc] = find_vector(coord1, coord2)
+  const new_coords = [
+    [coord2[0] - dc, coord2[1] + dr],
+    [coord1[0] - dc, coord1[1] + dr],
+  ]
+  return {coord1, coord2, new_coords}
 }
 
-const coords_exist = (coords, square_coords) => {
-  return square_coords.every(([x, y]) =>
-    coords.some(([cx, cy]) => cx === x && cy === y)
-  );
+const coords_exist = (set, square_coords) => {
+  return square_coords.every(([x, y]) => set.has(`${x},${y}`));
 }
 
-const coords_dest = []
-for(let i = 0; i < coords.length; i++){
-  let dests = []
-  for(let j = 0; j < coords.length; j++) {
-    if(i === j) continue
-    let dest = find_dest(coords[j], coords[i])
-    if(coords[i][0] === coords[j][0])
-      dests.push(dest)
-  }
-  coords_dest.push({ 'coord': coords[i], 'dest': [...new Set(dests)] });
-  dests = []
-}
-
-const new_coords = coords_dest.flatMap((cd) =>
-  cd.dest.map((d) => find_new_coords(cd.coord, d))
-);
-console.log(coords)
 let count = 0;
-new_coords.forEach(nc => {
-  console.log(nc.coord + " " + nc.new_coords + " " + coords_exist(coords, nc.new_coords))
-  if(coords_exist(coords, nc.new_coords)) count++
-})
+for(let i = 0; i < coords.length; i++){
+  for(let j = 0; j < coords.length; j++){
+    if(i === j) continue
+    const [dr, dc] = find_vector(coords[i], coords[j])
+    if(dr > 0 && dc >= 0){
+      const nc = find_new_coords(coords[i], coords[j])
+      if(coords_exist(coords_set, nc.new_coords)) count++
+    }
+  }
+}
 
 console.log(count)
 
